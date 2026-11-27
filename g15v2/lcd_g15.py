@@ -5,28 +5,36 @@ VENDOR_ID = 0x046D
 PRODUCT_ID = 0xC227
 LCD_REPORT_ID = 0x03
 REPORT_LEN = 992
+HEADER_SIZE = 32
 
 
 def mono_buffer_to_g15_report(mono_buf: bytes) -> bytes:
-    """Pack a 160x43 (6,880-byte) lit/unlit buffer into a 992-byte G15 v2 HID report."""
+    """Pack a 160x43 (6,880-byte) lit/unlit buffer into a 992-byte G15 v2 HID report.
+    
+    Report format:
+    - Byte 0: Report ID (0x03)
+    - Bytes 1-32: Header (all zeros)
+    - Bytes 33-991: Framebuffer (vertically packed, 8 pixels per byte)
+    
+    Pixel packing: Each byte contains 8 vertical pixels (LSB = top pixel).
+    For pixel at (x,y): report[32 + (y//8)*160 + x] |= 1 << (y%8)
+    """
     if len(mono_buf) != LCD_W * LCD_H:
         raise ValueError(f"Expected {LCD_W * LCD_H} bytes, got {len(mono_buf)}")
 
-    payload = bytearray(REPORT_LEN - 1)
-    out_idx = 0
-    for stripe in range(6):
-        y_base = stripe * 8
+    report = bytearray(REPORT_LEN)
+    report[0] = LCD_REPORT_ID
+    # Bytes 1-32 are header (keep as zeros)
+    
+    # Pack pixels into framebuffer (bytes 33+)
+    for y in range(LCD_H):
         for x in range(LCD_W):
-            byte_val = 0
-            for bit in range(8):
-                y = y_base + bit
-                if y < LCD_H and mono_buf[y * LCD_W + x]:
-                    byte_val |= (1 << bit)
-            if out_idx < len(payload):
-                payload[out_idx] = byte_val
-                out_idx += 1
+            if mono_buf[y * LCD_W + x]:
+                byte_idx = HEADER_SIZE + (y // 8) * LCD_W + x
+                bit_pos = y % 8
+                report[byte_idx] |= (1 << bit_pos)
 
-    return bytes([LCD_REPORT_ID]) + bytes(payload)
+    return bytes(report)
 
 
 class G15Lcd:
