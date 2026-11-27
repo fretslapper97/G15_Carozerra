@@ -34,18 +34,18 @@ class G15Lcd:
         self.dev = None
 
     def open(self):
+        # Find the vendor-specific (0xff00) display interface, never the keyboard (0x0001)
         candidates = [
             d for d in hid.enumerate(VENDOR_ID, PRODUCT_ID)
-            if d.get("interface_number") == 0
+            if d.get("usage_page") == 0xff00 and d.get("usage") == 0
         ]
         if not candidates:
-            raise RuntimeError("G15 v2 LCD HID interface (046d:c227, iface 0) not found.")
-        chosen = next(
-            (d for d in candidates if d.get("usage_page") == 65280 and d.get("usage") == 0),
-            candidates[0],
-        )
+            raise RuntimeError(
+                "G15 v2 LCD display interface (046d:c227, usage_page 0xff00) not found. "
+                "Close Logitech Gaming Software or G HUB if running."
+            )
         self.dev = hid.device()
-        self.dev.open_path(chosen["path"])
+        self.dev.open_path(candidates[0]["path"])
         self.dev.set_nonblocking(True)
 
     def send_mono_buffer(self, mono_buf: bytes) -> int:
