@@ -136,8 +136,10 @@ def main():
     parser.add_argument("--threshold", type=int, default=128, help="Luminance cutoff 0..255")
     args = parser.parse_args()
 
-    delay_ms = int(round(1000.0 / args.fps)) if args.fps and args.fps > 0 else args.delay_ms
-    # Only use --fps for LCD refresh rate, not animation speed
+    # Animation speed: use --delay-ms (default 60ms, ~16.7 FPS)
+    # LCD refresh rate: use --fps (default 90 FPS)
+    # These are now completely independent
+    delay_ms = args.delay_ms
     lcd_fps = args.fps if args.fps and args.fps > 0 else 90
 
     clips = list_clips(args.clips_dir)
