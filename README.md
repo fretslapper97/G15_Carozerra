@@ -32,14 +32,44 @@ This is a fork of [youxufkhan/carozerra](https://github.com/youxufkhan/carozerra
 
 **This Fork**: + Windows G15 v2 LCD playback with button controls
 
-### Quick Start
+### Quick Start (G15 v2 LCD Player)
 
+**Prerequisites:**
+- Logitech G15 v2 keyboard (USB connected)
+- Windows 10/11
+- Close any Logitech software first
+
+**Install and play:**
 ```powershell
 pip install -r requirements.txt
 python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 10
 ```
 
-👉 See [G15_SETUP.md](./G15_SETUP.md) for full setup and troubleshooting
+The animation plays on your keyboard's LCD display immediately.
+
+**Button Controls During Playback:**
+| Button | Action |
+|--------|--------|
+| **L1** | Previous clip |
+| **L2** | Next clip |
+| **L3** | Toggle display brightness (threshold) |
+| **L4** | Toggle invert (white ↔ black) |
+| **Menu** | Reset to defaults |
+| **Ctrl+C** | Stop playback |
+
+**Try Different Clips:**
+```powershell
+# List all available clips
+dir assets/clips/
+
+# Play a specific clip
+python -m g15v2.player_g15 --clip assets/clips/alt_bgv1.lkd --fps 10
+
+# Adjust speed (frames per second)
+python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 5
+```
+
+👉 See [docs/G15_SETUP.md](./docs/G15_SETUP.md) for full setup, troubleshooting, and diagnostics
 
 ### Features Added
 
