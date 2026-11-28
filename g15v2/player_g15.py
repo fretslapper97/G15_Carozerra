@@ -131,7 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description="Carozerra Pioneer OEL player for Logitech G15 v2")
     parser.add_argument("--clips-dir", type=Path, default=Path("assets/clips"))
     parser.add_argument("--clip", type=Path, default=None, help="Specific .lkd file to start on")
-    parser.add_argument("--delay-ms", type=int, default=DEFAULT_DELAY_MS, help="Frame delay in ms")
+    parser.add_argument("--delay-ms", type=int, default=80, help="Frame delay in ms (default 80 for optimal speed)")
     parser.add_argument("--fps", type=float, default=None, help="LCD refresh rate in FPS (animation speed from .lkd metadata)")
     parser.add_argument("--threshold", type=int, default=128, help="Luminance cutoff 0..255")
     args = parser.parse_args()

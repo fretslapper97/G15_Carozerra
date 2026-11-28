@@ -63,11 +63,25 @@ The animation plays on your keyboard's LCD display immediately.
 dir assets/clips/
 
 # Play a specific clip
-python -m g15v2.player_g15 --clip assets/clips/alt_bgv1.lkd --fps 10
+python -m g15v2.player_g15 --clip assets/clips/alt_bgv1.lkd
 
-# Adjust speed (frames per second)
-python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 5
+# Adjust animation speed (ms per frame, default 80)
+python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --delay-ms 100
+
+# Adjust LCD refresh rate (default 90 FPS)
+python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 120
 ```
+
+**Recommended Settings:**
+```powershell
+# Best visual quality with temporal dithering (12.5 FPS animation, 120 FPS LCD refresh)
+python -m g15v2.player_g15 --fps 120 --delay-ms 80 --clip assets/clips/alt_bgv1.lkd
+```
+
+This combination:
+- Runs animation at **12.5 FPS** (smooth, natural-looking motion)
+- Refreshes LCD at **120 FPS** (enables smooth temporal dithering for grayscale simulation)
+- Creates the illusion of 4-shade grayscale on the monochrome display
 
 👉 See [docs/G15_SETUP.md](./docs/G15_SETUP.md) for full setup, troubleshooting, and diagnostics
 
