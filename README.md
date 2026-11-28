@@ -3,6 +3,11 @@
 </p>
 
 <p align="center">
+  <strong>🎮 G15 v2 Logitech Keyboard Fork</strong><br>
+  <sub>Play Pioneer animations on your G15 v2 LCD display</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/youxufkhan/carozerra/releases/latest"><img src="https://img.shields.io/github/v/release/youxufkhan/carozerra?label=release&color=12e0ff" alt="Latest release"></a>
   <a href="https://carozerra.yousufkhan.uk/"><img src="https://img.shields.io/badge/demo-live-12e0ff" alt="Live demo"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/youxufkhan/carozerra?color=12e0ff" alt="License"></a>
@@ -10,17 +15,49 @@
 
 <p align="center">
   <a href="./CHANGELOG.md">Changelog</a> •
-  <a href="./ROADMAP.md">Roadmap</a>
-</p>
-<p align="center">
-  <a href="https://carozerra.yousufkhan.uk/">
-    <img src="./assets/readme/proof-web.png" width="100%" alt="The live web player: a Pioneer DEH-P7600MP faceplate with a decoded .lkd animation glowing cyan on its OEL screen">
-  </a>
+  <a href="./ROADMAP.md">Roadmap</a> •
+  <a href="./G15_SETUP.md">G15 v2 Setup</a> •
+  <a href="./CONTRIBUTORS.md">Contributors</a>
 </p>
 
-<p align="center"><sub>Live and playing right now at <a href="https://carozerra.yousufkhan.uk/">carozerra.yousufkhan.uk</a> — click the image, no install.</sub></p>
+---
 
-## What it is
+## 📌 About This Fork
+
+This is a fork of [youxufkhan/carozerra](https://github.com/youxufkhan/carozerra) with **full Logitech G15 v2 keyboard LCD support**.
+
+### What's Different
+
+**Original Carozerra**: Web player + Linux desktop visualizer for Pioneer .lkd animations
+
+**This Fork**: + Windows G15 v2 LCD playback with button controls
+
+### Quick Start
+
+```powershell
+pip install hidapi pillow
+python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 10
+```
+
+👉 See [G15_SETUP.md](./G15_SETUP.md) for full setup and troubleshooting
+
+### Features Added
+
+✅ G15 v2 HID interface support (vendor-specific display 0xff00)  
+✅ Real-time animation playback on 160×43 monochrome LCD  
+✅ All button controls (L1-L4, Menu) with instant response  
+✅ Buffer caching for seamless mode switching  
+✅ Comprehensive diagnostics and testing tools  
+
+### Hardware Support
+
+- **Logitech G15 v2** (USB, vendor 0x046d, product 0xc227)
+- **Windows 10/11** (Linux support planned)
+- **Python 3.8+**
+
+---
+
+## Original Project
 
 Old Pioneer head units (e.g. the DEH-P7600MP) let you upload custom animations
 to their blue OEL display via CD or PC link, stored as `.lkd` files no modern
