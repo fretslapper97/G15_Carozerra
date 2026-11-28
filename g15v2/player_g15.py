@@ -44,12 +44,12 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
             buffers = build_buffers(frames, invert=invert, threshold=threshold)
             buffer_cache[(threshold, invert)] = buffers
             
-            # Use per-frame delays from metadata, or fall back to default (not to --fps)
+            # Use per-frame delays from metadata, or fall back to --delay-ms or default
             # Animation playback speed is controlled by frame delays, NOT by LCD refresh rate
             if meta.get("delays"):
                 frame_delays = meta["delays"]
             else:
-                frame_delays = [DEFAULT_DELAY_MS] * len(frames)
+                frame_delays = [delay_ms] * len(frames)
             frame_delays = [max(5, d) for d in frame_delays]  # Clamp to >= 5ms
             
             avg_frame_time = sum(frame_delays) / len(frame_delays) / 1000.0
@@ -137,6 +137,7 @@ def main():
     args = parser.parse_args()
 
     delay_ms = int(round(1000.0 / args.fps)) if args.fps and args.fps > 0 else args.delay_ms
+    # Only use --fps for LCD refresh rate, not animation speed
     lcd_fps = args.fps if args.fps and args.fps > 0 else 90
 
     clips = list_clips(args.clips_dir)
