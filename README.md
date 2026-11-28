@@ -35,7 +35,7 @@ This is a fork of [youxufkhan/carozerra](https://github.com/youxufkhan/carozerra
 ### Quick Start
 
 ```powershell
-pip install hidapi pillow
+pip install -r requirements.txt
 python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 10
 ```
 
@@ -53,7 +53,7 @@ python -m g15v2.player_g15 --clip assets/clips/alt_airship.lkd --fps 10
 
 - **Logitech G15 v2** (USB, vendor 0x046d, product 0xc227)
 - **Windows 10/11** (Linux support planned)
-- **Python 3.8+**
+- **Python 3.9+**
 
 ---
 

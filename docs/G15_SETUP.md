@@ -17,7 +17,7 @@ This fork of Carozerra adds full support for playing Pioneer .lkd animations on 
 ## Software Requirements
 
 ```powershell
-pip install hidapi pillow
+pip install -r requirements.txt
 ```
 
 That's it! No special drivers needed - the G15 v2 is a standard USB HID device on Windows.
