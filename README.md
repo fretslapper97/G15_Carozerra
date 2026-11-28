@@ -105,7 +105,9 @@ the output) are available via the Export buttons.
 `CHANGELOG.md` in a modal — fetched at click time, so it never drifts from the
 file in the repo.
 
-To build and preview locally:
+### Build and Run Locally
+
+The web player can be built and run on your machine:
 
 ```bash
 python3 packaging/build-web.py
@@ -116,13 +118,17 @@ Open `http://localhost:8000`. The build stages the player, faceplate, all clips,
 and changelog into `dist/web/`. The faceplate is `web/pioneer.webp`, a
 committed WebP copy of `assets/pioneer.png`; regenerate it if the PNG changes.
 
-The live player is hosted on **Cloudflare Pages** at
-[carozerra.yousufkhan.uk](https://carozerra.yousufkhan.uk/).
-The Cloudflare Pages project `carozerra` is connected to this GitHub repository:
-production branch `main`, build command `python3 packaging/build-web.py`, and
-output directory `dist/web`. Cloudflare manages the custom domain's DNS and
-HTTPS certificate. Every push to `main` deploys through Cloudflare's native Git
-integration; no deployment token or Node dependencies are needed.
+### Deployment
+
+This fork removes the automatic Cloudflare Pages deployment workflow from the original project, as it's focused on the **G15 v2 LCD port**. 
+
+**To deploy the web player yourself**, you can:
+- **GitHub Pages**: Enable in Settings → Pages, set source to `gh-pages` branch (manual build + push)
+- **Cloudflare Pages**: Connect your fork to Cloudflare, set build command to `python3 packaging/build-web.py` and output directory to `dist/web`
+- **Any static host**: Build locally with `python3 packaging/build-web.py` and upload the `dist/web/` folder
+
+The original live player is still hosted on **Cloudflare Pages** at
+[carozerra.yousufkhan.uk](https://carozerra.yousufkhan.uk/) from the upstream [youxufkhan/carozerra](https://github.com/youxufkhan/carozerra) repository.
 
 [The old GitHub Pages address](https://youxufkhan.github.io/carozerra/) stays
 online as a small browser redirect, preserving paths, query parameters, and
