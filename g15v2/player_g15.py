@@ -44,9 +44,12 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
             buffers = build_buffers(frames, invert=invert, threshold=threshold)
             buffer_cache[(threshold, invert)] = buffers
             
-            # Use per-frame delays from metadata, or override with --delay-ms
+            # Use per-frame delays from metadata, or fall back to default (not to --fps)
             # Animation playback speed is controlled by frame delays, NOT by LCD refresh rate
-            frame_delays = meta.get("delays", [delay_ms] * len(frames))
+            if meta.get("delays"):
+                frame_delays = meta["delays"]
+            else:
+                frame_delays = [DEFAULT_DELAY_MS] * len(frames)
             frame_delays = [max(5, d) for d in frame_delays]  # Clamp to >= 5ms
             
             avg_frame_time = sum(frame_delays) / len(frame_delays) / 1000.0
