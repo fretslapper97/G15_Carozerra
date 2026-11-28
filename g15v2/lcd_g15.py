@@ -23,7 +23,8 @@ BTN_LIGHT = 0x80
 # Precompute byte offsets and bit masks for fast numpy packing
 if HAS_NUMPY:
     _YY, _XX = np.mgrid[0:LCD_H, 0:LCD_W]
-    _BYTE_OFFSETS = (HEADER_SIZE + (_YY // 8) * LCD_W + _XX).ravel()
+    # Offsets into framebuffer (not including HEADER_SIZE, since fb starts at 0)
+    _BYTE_OFFSETS = ((_YY // 8) * LCD_W + _XX).ravel()
     _BIT_MASKS = (1 << (_YY % 8)).astype(np.uint8).ravel()
 
 
