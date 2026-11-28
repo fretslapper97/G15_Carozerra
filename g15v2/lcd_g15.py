@@ -1,6 +1,12 @@
 ﻿import hid
 from g15v2.frame_adapter import LCD_W, LCD_H
 
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except ImportError:
+    HAS_NUMPY = False
+
 VENDOR_ID = 0x046D
 PRODUCT_ID = 0xC227
 LCD_REPORT_ID = 0x03
@@ -14,9 +20,17 @@ BTN_L3 = 0x08
 BTN_L4 = 0x10
 BTN_LIGHT = 0x80
 
+# Precompute byte offsets and bit masks for fast numpy packing
+if HAS_NUMPY:
+    _YY, _XX = np.mgrid[0:LCD_H, 0:LCD_W]
+    _BYTE_OFFSETS = (HEADER_SIZE + (_YY // 8) * LCD_W + _XX).ravel()
+    _BIT_MASKS = (1 << (_YY % 8)).astype(np.uint8).ravel()
+
 
 def mono_buffer_to_g15_report(mono_buf: bytes) -> bytes:
     """Pack a 160x43 (6,880-byte) lit/unlit buffer into a 992-byte G15 v2 HID report.
+    
+    Uses numpy if available for ~10x faster packing at high FPS; falls back to pure Python.
     
     Report format:
     - Byte 0: Report ID (0x03)
@@ -29,6 +43,26 @@ def mono_buffer_to_g15_report(mono_buf: bytes) -> bytes:
     if len(mono_buf) != LCD_W * LCD_H:
         raise ValueError(f"Expected {LCD_W * LCD_H} bytes, got {len(mono_buf)}")
 
+    if HAS_NUMPY:
+        return _mono_buffer_to_g15_report_fast(mono_buf)
+    else:
+        return _mono_buffer_to_g15_report_python(mono_buf)
+
+
+def _mono_buffer_to_g15_report_fast(mono_buf: bytes) -> bytes:
+    """Fast numpy-based packing (~10x faster than pure Python)."""
+    lit = np.frombuffer(mono_buf, dtype=np.uint8) != 0
+    fb = np.zeros(REPORT_LEN - HEADER_SIZE, dtype=np.uint8)
+    np.bitwise_or.at(fb, _BYTE_OFFSETS[lit], _BIT_MASKS[lit])
+
+    out = bytearray(REPORT_LEN)
+    out[0] = LCD_REPORT_ID
+    out[HEADER_SIZE:] = fb.tobytes()
+    return bytes(out)
+
+
+def _mono_buffer_to_g15_report_python(mono_buf: bytes) -> bytes:
+    """Pure Python fallback for systems without numpy."""
     report = bytearray(REPORT_LEN)
     report[0] = LCD_REPORT_ID
     # Bytes 1-32 are header (keep as zeros)
