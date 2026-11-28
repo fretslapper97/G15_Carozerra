@@ -29,13 +29,18 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
     prev_buttons = 0
     frame_delay = max(0.005, delay_ms / 1000.0)
 
+    # Cache buffers by (threshold, invert) to avoid expensive rebuilds
+    buffer_cache = {}
+
     lcd = G15Lcd()
     lcd.open()
     try:
         while True:
             clip_path = clips[idx]
             frames, meta = decode_lkd(clip_path)
+            buffer_cache.clear()  # Reset cache when switching clips
             buffers = build_buffers(frames, invert=invert, threshold=threshold)
+            buffer_cache[(threshold, invert)] = buffers
             print(f"Playing {clip_path.name} ({len(buffers)} frames, {1.0/frame_delay:.1f} FPS)")
 
             switched = False
@@ -53,23 +58,39 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
                         prev_buttons = btns
 
                         if newly_pressed:
-                            # Button bits in data[2]: 0x02 (L1), 0x04 (L2), 0x08 (L3), 0x10 (L4)
-                            if newly_pressed & 0x02:  # L1 = Next clip
-                                idx = (idx + 1) % len(clips)
-                                switched = True
-                                break
-                            elif newly_pressed & 0x04:  # L2 = Previous clip
+                            # Button bits in data[2]: 0x02 (L1), 0x04 (L2), 0x08 (L3), 0x10 (L4), 0x80 (Menu)
+                            if newly_pressed & 0x02:  # L1 = Previous clip
                                 idx = (idx - 1) % len(clips)
                                 switched = True
+                                print(f"[L1] Previous clip")
                                 break
-                            elif newly_pressed & 0x08:  # L3 = Toggle threshold
+                            elif newly_pressed & 0x04:  # L2 = Next clip
+                                idx = (idx + 1) % len(clips)
+                                switched = True
+                                print(f"[L2] Next clip")
+                                break
+                            elif newly_pressed & 0x08:  # L3 = Toggle threshold (with caching)
                                 threshold = 96 if threshold >= 128 else 144
-                                buffers = build_buffers(frames, invert=invert, threshold=threshold)
-                                print(f"Threshold: {threshold}")
-                            elif newly_pressed & 0x10:  # L4 = Toggle polarity
+                                cache_key = (threshold, invert)
+                                if cache_key not in buffer_cache:
+                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                                buffers = buffer_cache[cache_key]
+                                print(f"[L3] Threshold: {threshold}")
+                            elif newly_pressed & 0x10:  # L4 = Toggle polarity (with caching)
                                 invert = not invert
-                                buffers = build_buffers(frames, invert=invert, threshold=threshold)
-                                print(f"Invert polarity: {invert}")
+                                cache_key = (threshold, invert)
+                                if cache_key not in buffer_cache:
+                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                                buffers = buffer_cache[cache_key]
+                                print(f"[L4] Invert polarity: {invert}")
+                            elif newly_pressed & 0x80:  # Menu/Circle button = Reset to defaults
+                                threshold = 128
+                                invert = False
+                                cache_key = (threshold, invert)
+                                if cache_key not in buffer_cache:
+                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                                buffers = buffer_cache[cache_key]
+                                print(f"[MENU] Reset to defaults (threshold=128, invert=False)")
 
                         rem = deadline - time.perf_counter()
                         if rem <= 0:
