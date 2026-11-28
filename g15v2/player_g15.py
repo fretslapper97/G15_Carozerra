@@ -27,7 +27,10 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
     idx = start_index % len(clips)
     invert = False
     prev_buttons = 0
-    frame_delay = max(0.005, delay_ms / 1000.0)
+    
+    # LCD refresh target (keeps temporal dithering smooth even when animation is slower)
+    lcd_refresh_rate = 90  # FPS
+    lcd_refresh_interval = 1.0 / lcd_refresh_rate
 
     # Cache buffers by (threshold, invert) to avoid expensive rebuilds
     buffer_cache = {}
@@ -41,64 +44,80 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
             buffer_cache.clear()  # Reset cache when switching clips
             buffers = build_buffers(frames, invert=invert, threshold=threshold)
             buffer_cache[(threshold, invert)] = buffers
-            print(f"Playing {clip_path.name} ({len(buffers)} frames, {1.0/frame_delay:.1f} FPS)")
+            
+            # Use per-frame delays from metadata if available, otherwise use override or default
+            frame_delays = meta.get("delays", [delay_ms] * len(frames))
+            frame_delays = [max(5, d) for d in frame_delays]  # Clamp to >= 5ms
+            
+            avg_frame_time = sum(frame_delays) / len(frame_delays) / 1000.0
+            avg_fps = 1.0 / avg_frame_time if avg_frame_time > 0 else 60
+            print(f"Playing {clip_path.name} ({len(buffers)} frames, ~{avg_fps:.1f} FPS)")
 
             switched = False
+            frame_idx = 0
+            frame_deadline = time.perf_counter() + frame_delays[0] / 1000.0
+            lcd_deadline = time.perf_counter() + lcd_refresh_interval
+            
             while not switched:
-                for buf in buffers:
-                    # Send frame to LCD immediately
-                    written = lcd.send_mono_buffer(buf)
+                now = time.perf_counter()
+                
+                # Advance animation frame if its deadline has passed
+                if now >= frame_deadline:
+                    frame_idx = (frame_idx + 1) % len(buffers)
+                    frame_deadline = now + frame_delays[frame_idx] / 1000.0
+                
+                # Refresh LCD if its deadline has passed (keeps display smooth)
+                if now >= lcd_deadline:
+                    written = lcd.send_mono_buffer(buffers[frame_idx])
                     if written != 992:
                         print(f"Warning: sent {written} bytes, expected 992")
-                    
-                    deadline = time.perf_counter() + frame_delay
-                    while True:
-                        btns = lcd.read_buttons()
-                        newly_pressed = btns & ~prev_buttons
-                        prev_buttons = btns
+                    lcd_deadline = now + lcd_refresh_interval
+                
+                # Poll buttons (responsive and non-blocking)
+                btns = lcd.read_buttons()
+                newly_pressed = btns & ~prev_buttons
+                prev_buttons = btns
 
-                        if newly_pressed:
-                            # Button bits in data[2]: 0x02 (L1), 0x04 (L2), 0x08 (L3), 0x10 (L4), 0x80 (Menu)
-                            if newly_pressed & 0x02:  # L1 = Previous clip
-                                idx = (idx - 1) % len(clips)
-                                switched = True
-                                print(f"[L1] Previous clip")
-                                break
-                            elif newly_pressed & 0x04:  # L2 = Next clip
-                                idx = (idx + 1) % len(clips)
-                                switched = True
-                                print(f"[L2] Next clip")
-                                break
-                            elif newly_pressed & 0x08:  # L3 = Toggle threshold (with caching)
-                                threshold = 96 if threshold >= 128 else 144
-                                cache_key = (threshold, invert)
-                                if cache_key not in buffer_cache:
-                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
-                                buffers = buffer_cache[cache_key]
-                                print(f"[L3] Threshold: {threshold}")
-                            elif newly_pressed & 0x10:  # L4 = Toggle polarity (with caching)
-                                invert = not invert
-                                cache_key = (threshold, invert)
-                                if cache_key not in buffer_cache:
-                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
-                                buffers = buffer_cache[cache_key]
-                                print(f"[L4] Invert polarity: {invert}")
-                            elif newly_pressed & 0x80:  # Menu/Circle button = Reset to defaults
-                                threshold = 128
-                                invert = False
-                                cache_key = (threshold, invert)
-                                if cache_key not in buffer_cache:
-                                    buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
-                                buffers = buffer_cache[cache_key]
-                                print(f"[MENU] Reset to defaults (threshold=128, invert=False)")
-
-                        rem = deadline - time.perf_counter()
-                        if rem <= 0:
-                            break
-                        time.sleep(min(0.005, rem))
-
-                    if switched:
+                if newly_pressed:
+                    # Button bits in data[2]: 0x02 (L1), 0x04 (L2), 0x08 (L3), 0x10 (L4), 0x80 (Menu)
+                    if newly_pressed & 0x02:  # L1 = Previous clip
+                        idx = (idx - 1) % len(clips)
+                        switched = True
+                        print(f"[L1] Previous clip")
                         break
+                    elif newly_pressed & 0x04:  # L2 = Next clip
+                        idx = (idx + 1) % len(clips)
+                        switched = True
+                        print(f"[L2] Next clip")
+                        break
+                    elif newly_pressed & 0x08:  # L3 = Toggle threshold (with caching)
+                        threshold = 96 if threshold >= 128 else 144
+                        cache_key = (threshold, invert)
+                        if cache_key not in buffer_cache:
+                            buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                        buffers = buffer_cache[cache_key]
+                        print(f"[L3] Threshold: {threshold}")
+                    elif newly_pressed & 0x10:  # L4 = Toggle polarity (with caching)
+                        invert = not invert
+                        cache_key = (threshold, invert)
+                        if cache_key not in buffer_cache:
+                            buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                        buffers = buffer_cache[cache_key]
+                        print(f"[L4] Invert polarity: {invert}")
+                    elif newly_pressed & 0x80:  # Menu/Circle button = Reset to defaults
+                        threshold = 128
+                        invert = False
+                        cache_key = (threshold, invert)
+                        if cache_key not in buffer_cache:
+                            buffer_cache[cache_key] = build_buffers(frames, invert=invert, threshold=threshold)
+                        buffers = buffer_cache[cache_key]
+                        print(f"[MENU] Reset to defaults (threshold=128, invert=False)")
+
+                # Sleep briefly to avoid busy-waiting (let scheduler run other tasks)
+                next_deadline = min(frame_deadline, lcd_deadline)
+                sleep_time = next_deadline - time.perf_counter()
+                if sleep_time > 0.001:
+                    time.sleep(0.001)  # Yield but wake frequently for button responsiveness
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
