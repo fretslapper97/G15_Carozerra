@@ -7,6 +7,13 @@ LCD_REPORT_ID = 0x03
 REPORT_LEN = 992
 HEADER_SIZE = 32
 
+# Button bitmasks
+BTN_L1 = 0x02
+BTN_L2 = 0x04
+BTN_L3 = 0x08
+BTN_L4 = 0x10
+BTN_LIGHT = 0x80
+
 
 def mono_buffer_to_g15_report(mono_buf: bytes) -> bytes:
     """Pack a 160x43 (6,880-byte) lit/unlit buffer into a 992-byte G15 v2 HID report.
@@ -76,3 +83,30 @@ class G15Lcd:
         if self.dev is not None:
             self.dev.close()
             self.dev = None
+
+
+class ButtonTracker:
+    """Track button press/release edges and hold state without re-triggering each loop."""
+    
+    def __init__(self):
+        self.state = 0
+        self.prev = 0
+
+    def update(self, lcd: 'G15Lcd'):
+        """Update state from latest HID report. Only changes on new data."""
+        raw = lcd.read_buttons()
+        if raw:
+            self.prev = self.state
+            self.state = raw
+
+    def pressed(self, mask: int) -> bool:
+        """True only on the rising edge (button just pressed)."""
+        return bool((self.state & mask) and not (self.prev & mask))
+
+    def released(self, mask: int) -> bool:
+        """True only on the falling edge (button just released)."""
+        return bool(not (self.state & mask) and (self.prev & mask))
+
+    def held(self, mask: int) -> bool:
+        """True while button is currently held."""
+        return bool(self.state & mask)
