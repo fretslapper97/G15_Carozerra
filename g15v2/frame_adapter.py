@@ -7,14 +7,15 @@ LCD_H = 43
 def frame_to_mono_buffer(
     frame: Image.Image,
     invert: bool = False,
-    threshold: int = 160,
+    threshold: int = 190,
 ) -> bytes:
-    """Convert a frame to a 160x43 (6,880-byte) mono buffer with strong subject separation.
+    """Convert a frame to a 160x43 (6,880-byte) mono buffer with clean subject separation.
     
     Uses resize (not thumbnail) to avoid edge clipping and maintains aspect ratio for 256x64 frames.
+    Tuned for minimal background noise and sharp subject edges at 120 FPS LCD refresh.
     """
-    gray = ImageOps.autocontrast(frame.convert("L"), cutoff=2)
-    gray = ImageEnhance.Contrast(gray).enhance(1.7)
+    gray = ImageOps.autocontrast(frame.convert("L"), cutoff=1)
+    gray = ImageEnhance.Contrast(gray).enhance(1.3)
 
     # Resize 256x64 to 160x43 preserving aspect ratio (both are ~4:1)
     # Use NEAREST to keep pixel art crisp without blurring
