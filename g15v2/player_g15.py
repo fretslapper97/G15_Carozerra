@@ -20,7 +20,7 @@ def build_buffers(frames, invert: bool, threshold: int) -> list[bytes]:
     ]
 
 
-def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_DELAY_MS, threshold: int = 128, target_fps: float = None):
+def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_DELAY_MS, threshold: int = 128, lcd_fps: float = 90):
     if not clips:
         raise RuntimeError("No .lkd clips found to play.")
 
@@ -29,8 +29,7 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
     prev_buttons = 0
     
     # LCD refresh target (keeps temporal dithering smooth even when animation is slower)
-    lcd_refresh_rate = 90  # FPS
-    lcd_refresh_interval = 1.0 / lcd_refresh_rate
+    lcd_refresh_interval = 1.0 / lcd_fps
 
     # Cache buffers by (threshold, invert) to avoid expensive rebuilds
     buffer_cache = {}
@@ -45,16 +44,14 @@ def run_player(clips: list[Path], start_index: int = 0, delay_ms: int = DEFAULT_
             buffers = build_buffers(frames, invert=invert, threshold=threshold)
             buffer_cache[(threshold, invert)] = buffers
             
-            # Use per-frame delays from metadata if available, otherwise use override or default
-            if target_fps and target_fps > 0:
-                frame_delays = [1000.0 / target_fps] * len(frames)
-            else:
-                frame_delays = meta.get("delays", [delay_ms] * len(frames))
+            # Use per-frame delays from metadata, or override with --delay-ms
+            # Animation playback speed is controlled by frame delays, NOT by LCD refresh rate
+            frame_delays = meta.get("delays", [delay_ms] * len(frames))
             frame_delays = [max(5, d) for d in frame_delays]  # Clamp to >= 5ms
             
             avg_frame_time = sum(frame_delays) / len(frame_delays) / 1000.0
             avg_fps = 1.0 / avg_frame_time if avg_frame_time > 0 else 60
-            print(f"Playing {clip_path.name} ({len(buffers)} frames, {avg_fps:.1f} FPS)")
+            print(f"Playing {clip_path.name} ({len(buffers)} frames, {avg_fps:.1f} FPS animation, {lcd_fps:.0f} FPS LCD)")
 
             switched = False
             frame_idx = 0
@@ -132,12 +129,12 @@ def main():
     parser.add_argument("--clips-dir", type=Path, default=Path("assets/clips"))
     parser.add_argument("--clip", type=Path, default=None, help="Specific .lkd file to start on")
     parser.add_argument("--delay-ms", type=int, default=DEFAULT_DELAY_MS, help="Frame delay in ms")
-    parser.add_argument("--fps", type=float, default=None, help="Target FPS (overrides --delay-ms)")
+    parser.add_argument("--fps", type=float, default=None, help="LCD refresh rate in FPS (animation speed from .lkd metadata)")
     parser.add_argument("--threshold", type=int, default=128, help="Luminance cutoff 0..255")
     args = parser.parse_args()
 
     delay_ms = int(round(1000.0 / args.fps)) if args.fps and args.fps > 0 else args.delay_ms
-    target_fps = args.fps if args.fps and args.fps > 0 else None
+    lcd_fps = args.fps if args.fps and args.fps > 0 else 90
 
     clips = list_clips(args.clips_dir)
     start_idx = 0
@@ -151,7 +148,7 @@ def main():
             clips = [args.clip] + clips
             start_idx = 0
 
-    run_player(clips, start_index=start_idx, delay_ms=delay_ms, threshold=args.threshold, target_fps=target_fps)
+    run_player(clips, start_index=start_idx, delay_ms=delay_ms, threshold=args.threshold, lcd_fps=lcd_fps)
 
 
 if __name__ == "__main__":
